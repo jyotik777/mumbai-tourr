@@ -10,16 +10,19 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="c" role="img" aria-label="A hooded man in a blue tarpaulin coat stands on a rooftop ledge above Mumbai, first at dusk, then in the monsoon rain"></canvas>
+<canvas id="c" role="img" aria-label="A hooded man in a blue tarpaulin coat stands on a rooftop ledge above the real Mumbai skyline, first at sunset, then at night in the rain"></canvas>
+<canvas id="run" role="img" aria-label="Kaalman crouches on a rooftop, stands, sprints, leaps across two gaps between buildings, turns over in the air and lands in a crouch"></canvas>
 <div id="load"><span id="pc">0%</span></div>
 <main id="film">
-  <section data-at="-1,.1"><h1>Kaalman</h1><p>Mumbai never stops.</p></section>
-  <section data-at=".27,.46"><p class="big">Somebody has to keep watch.</p></section>
-  <section data-at=".56,.72"><p class="big">Then the rain came.</p></section>
-  <section data-at=".81,.93"><p class="big">He can stop all of it.</p><p>Hold the button.</p></section>
-  <section data-at=".955,2" class="end"><h2>Kaalman</h2><p>The city is still his.</p><div><button id="again" type="button">Watch again</button><a href="old/index.html">Take the 3D ride</a></div></section>
+  <section data-at="-1,.09"><h1>Kaalman</h1><p>Mumbai never stops.</p></section>
+  <section data-at=".465,.635" id="places"><p class="big" id="where">The road that leaves the city.</p><div><button type="button" aria-pressed="true" data-line="The road that leaves the city.">The bridge</button><button type="button" aria-pressed="false" data-line="Every window is somebody's evening.">The curved towers</button><button type="button" aria-pressed="false" data-line="The sea, seen from the top floor.">The glass tower</button></div></section>
+  <section data-at=".68,.79"><p class="big">Then the rain came.</p></section>
+  <section data-at=".86,.95"><p class="big">He can stop all of it.</p><p>Hold the button.</p></section>
+  <section data-at=".965,2" class="end"><h2>Kaalman</h2><p>The city is still his.</p><div><button id="again" type="button">Watch again</button><a href="old/index.html">Take the 3D ride</a></div></section>
 </main>
 <p id="cue">Scroll</p>
+<button id="replay" type="button">Replay the jump</button>
+<p id="on">Keep scrolling</p>
 <button id="sound" type="button" aria-pressed="false">Sound off</button>
 <button id="stop" type="button" aria-label="Hold to stop time"><span>Hold to stop time</span></button>
 <p id="fail">This film needs WebGL 2. Try a newer browser, or <a href="old/index.html">take the 3D ride</a>.</p>
