@@ -1,5 +1,5 @@
 # Kaalman
-Leap across an open 3D city inspired by Mumbai. Tap any building and he goes there. Six places to wake up. Hold to stop time.
+Leap across an open 3D city inspired by Mumbai. Tap any building or road and he goes there. Meet the traffic police, then help catch a thief. Six places to wake up. Hold to stop time.
 Plain HTML, CSS and JS, no build step.
 
 - `city.js`: sky, towers, sea, bridge, traffic, rooftops and rain, all made in code
@@ -11,4 +11,4 @@ Plain HTML, CSS and JS, no build step.
 
 The earlier scroll film with real photographs is on the `cinematic` branch.
 
-Character, city, posters and signs are original. Voices use the visitor's own device. Motion: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. 3D engine: three.js (MIT). Fonts: Antonio and Mukta (SIL Open Font License).
+Character, city, posters and signs are original. Voices are computer generated with Kokoro (Apache 2.0), see `source/voices.py`. Motion: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. 3D engine: three.js (MIT). Fonts: Antonio and Mukta (SIL Open Font License).
