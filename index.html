@@ -4,28 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kaalman</title>
-<meta name="description" content="A cinematic scroll through Mumbai at dusk and in the monsoon, with the one man who can stop it.">
+<meta name="description" content="Run the rooftops of a 3D Mumbai from sunset into the monsoon. Tap to jump. Miss, and he turns time back.">
 <meta name="theme-color" content="#0b0d14">
 <meta property="og:title" content="KAALMAN"><meta property="og:description" content="Mumbai never stops. He can stop it."><meta property="og:image" content="/assets/share.jpg">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<canvas id="c" role="img" aria-label="A hooded man in a blue tarpaulin coat stands on a rooftop ledge above the real Mumbai skyline, first at sunset, then at night in the rain"></canvas>
-<canvas id="run" role="img" aria-label="Kaalman crouches on a rooftop, stands, sprints, leaps across two gaps between buildings, turns over in the air and lands in a crouch"></canvas>
-<div id="load"><span id="pc">0%</span></div>
-<main id="film">
-  <section data-at="-1,.09"><h1>Kaalman</h1><p>Mumbai never stops.</p></section>
-  <section data-at=".465,.635" id="places"><p class="big" id="where">The road that leaves the city.</p><div><button type="button" aria-pressed="true" data-line="The road that leaves the city.">The bridge</button><button type="button" aria-pressed="false" data-line="Every window is somebody's evening.">The curved towers</button><button type="button" aria-pressed="false" data-line="The sea, seen from the top floor.">The glass tower</button></div></section>
-  <section data-at=".68,.79"><p class="big">Then the rain came.</p></section>
-  <section data-at=".86,.95"><p class="big">He can stop all of it.</p><p>Hold the button.</p></section>
-  <section data-at=".965,2" class="end"><h2>Kaalman</h2><p>The city is still his.</p><div><button id="again" type="button">Watch again</button><a href="old/index.html">Take the 3D ride</a></div></section>
-</main>
-<p id="cue">Scroll</p>
-<button id="replay" type="button">Replay the jump</button>
-<p id="on">Keep scrolling</p>
-<button id="sound" type="button" aria-pressed="false">Sound off</button>
-<button id="stop" type="button" aria-label="Hold to stop time"><span>Hold to stop time</span></button>
-<p id="fail">This film needs WebGL 2. Try a newer browser, or <a href="old/index.html">take the 3D ride</a>.</p>
-<script src="film.js"></script>
+<body data-s="load">
+<canvas id="c" role="img" aria-label="A masked runner in a charcoal and blue suit on the rooftops of a 3D Mumbai"></canvas>
+<div id="shade"></div><div id="tint"></div>
+<header id="title"><h1>Kaalman</h1><p>Mumbai never stops. He can stop it.</p><div><button id="start" type="button">Start</button><a href="old/index.html">The first 3D ride</a></div></header>
+<p id="say" role="status"></p>
+<div id="hud"><b id="m">0 m</b><span id="o">0 lamps</span></div>
+<div id="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="skip" type="button">Skip</button><button id="again" type="button">Opening jump</button></div>
+<button id="stop" type="button" aria-label="Hold to slow time"><span>Hold to slow time</span></button>
+<div id="load"><span>0%</span></div>
+<p id="fail">This needs WebGL 2. Try a newer browser, or <a href="old/index.html">take the first 3D ride</a>.</p>
+<script src="assets/run/three.min.js"></script>
+<script src="city.js"></script>
+<script src="hero.js"></script>
+<script src="play.js"></script>
 </body>
 </html>
