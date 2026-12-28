@@ -4437,22 +4437,23 @@ uniform vec3 uSun; uniform float uDusk;
 vec3 skyCol(vec3 d){
   float h = max(d.y, 0.);
   float a = dot(d, uSun) * .5 + .5;
-  float near = pow(a, 7.);
+  float near = pow(a, 16.);
   float k1 = smoothstep(0., .5, uDusk), k2 = smoothstep(.45, 1., uDusk);
-  vec3 hor = mix(mix(mix(vec3(.90,.68,.56), vec3(.80,.43,.42), k1), vec3(.38,.27,.50), k2),
-                 mix(mix(vec3(1.,.82,.46), vec3(1.,.54,.20), k1), vec3(.95,.33,.24), k2), near);
-  vec3 mid = mix(mix(mix(vec3(.64,.56,.68), vec3(.55,.33,.54), k1), vec3(.23,.19,.46), k2),
-                 mix(mix(vec3(.97,.68,.44), vec3(.92,.38,.30), k1), vec3(.60,.20,.42), k2), near);
-  vec3 zen = mix(mix(vec3(.34,.40,.64), vec3(.27,.21,.50), k1), vec3(.07,.09,.27), k2);
+  // three real evening skies: hazy blue and peach -> coral and mauve -> blue hour
+  vec3 hor = mix(mix(mix(vec3(.85,.67,.64), vec3(.70,.42,.46), k1), vec3(.22,.24,.47), k2),
+                 mix(mix(vec3(1.,.79,.52), vec3(.99,.57,.31), k1), vec3(.72,.40,.38), k2), near);
+  vec3 mid = mix(mix(mix(vec3(.70,.64,.75), vec3(.76,.43,.46), k1), vec3(.12,.19,.48), k2),
+                 mix(mix(vec3(.94,.71,.58), vec3(.93,.47,.36), k1), vec3(.33,.26,.50), k2), near);
+  vec3 zen = mix(mix(vec3(.42,.50,.72), vec3(.50,.40,.53), k1), vec3(.05,.13,.40), k2);
   vec3 c = mix(hor, mid, smoothstep(0., .24, h));
-  c = mix(c, zen, smoothstep(.12, .78, h));
-  return c + vec3(1.,.62,.28) * (pow(a, 60.) * .22 + pow(a, 500.) * .25);
+  c = mix(c, zen, smoothstep(.08, .58, h));
+  return c + vec3(1.,.62,.28) * (pow(a, 60.) * .16 + pow(a, 500.) * .24) * (1. - .75 * k2);
 }`;
 const HAZE = /* glsl */`
 vec3 haze(vec3 col, vec3 viewPos){
   float dist = length(viewPos);
   vec3 d = (vec4(viewPos / dist, 0.) * viewMatrix).xyz;
-  float f = 1. - exp(-dist * .0036 - dist * dist * .0000022);
+  float f = 1. - exp(-dist * .0027 - dist * dist * .0000022);
   return mix(col, skyCol(normalize(vec3(d.x, max(d.y, 0.) * .6 + .02, d.z))), min(f, .93));
 }`;
 THREE.ShaderChunk.fog_pars_vertex = 'varying vec3 vHz;';
@@ -4650,35 +4651,39 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 20), new THREE.Sha
     return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
   void main(){
     vec3 d = normalize(vD); vec3 c = skyCol(d);
-    // long flat evening clouds, lit from below near the sun
-    vec2 p = vec2(atan(d.x, -d.z) * 3.2 + uTime * .004, d.y * 25.);
-    float n = ns(p) * .55 + ns(p * vec2(2.3,2.1) + 7.) * .3 + ns(p * vec2(5.1,3.7) + 3.) * .15;
-    float band = smoothstep(.03,.12,d.y) * (1. - smoothstep(.34,.62,d.y));
-    float m = smoothstep(.50,.72,n) * band;
-    float edge = smoothstep(.48,.58,n) * (1. - smoothstep(.58,.74,n)) * band;
-    float a = pow(dot(d,uSun)*.5+.5, 9.);
-    c = mix(c, mix(vec3(.50,.30,.50), vec3(.86,.38,.38), a) * mix(1.,.72,uDusk), m * .62);
-    c += vec3(1.,.55,.28) * edge * (.07 + .30 * a);
+    // thin, combed-out evening cloud
+    vec2 p = vec2(atan(d.x, -d.z) * 2.1 + uTime * .003, d.y * 15.); p.y += p.x * .35;
+    float w = ns(p * vec2(1.2,.7) + 11.);
+    float n = ns(p * vec2(1.,1.7) + w) * .5 + ns(p * vec2(2.6,5.) + w * 2.) * .3 + ns(p * vec2(6.,13.) + 3.) * .2;
+    float m = smoothstep(.42,.80,n) * smoothstep(.02,.10,d.y) * (1. - smoothstep(.38,.72,d.y));
+    float a = pow(dot(d,uSun)*.5+.5, 6.), k = smoothstep(.45,1.,uDusk);
+    vec3 cl = mix(mix(vec3(.80,.52,.58), vec3(1.,.60,.42), a), mix(vec3(.17,.20,.42), vec3(.52,.30,.44), a), k);
+    c = mix(c, cl, m * .55);
     // sun
     float r = acos(clamp(dot(d,uSun),-1.,1.));
-    c = mix(c, mix(vec3(1.,.93,.70), vec3(1.,.80,.50), uDusk), 1. - smoothstep(.043,.047,r));
+    c = mix(c, mix(vec3(1.,.95,.78), vec3(1.,.70,.42), smoothstep(.2,.8,uDusk)), (1. - smoothstep(.036,.041,r)) * smoothstep(-.012,.03,d.y));
     // first stars
     vec2 g = d.xz / (d.y + .35) * 46.; vec2 gi = floor(g);
     float st = step(.965, h2(gi)) * smoothstep(.13,.0,length(fract(g)-.5)) * smoothstep(.3,.7,d.y);
-    c += st * max(0., uDusk - .45) * 1.3;
+    c += st * max(0., uDusk - .7) * 1.6;
     gl_FragColor = vec4(c, 1.);
   }` }));
 sky.renderOrder = -10; scene.add(sky);
 
 /* ---------- shoreline: the big C of Marine Drive ---------- */
-const shoreCurve = new THREE.CatmullRomCurve3([[-238, -292], [-226, -215], [-182, -120], [-112, -46], [-50, -9], [-18, -1], [0, 0], [12, -2.5], [21, -11], [25.5, -26], [27, -46], [25, -67], [19, -86], [10, -101], [-1, -111]]
-  .map(([x, z]) => v(x, 0, z + ZW)), false, 'centripetal');
-const SN = 260, shoreLen = shoreCurve.getLength();
-const shore = shoreCurve.getSpacedPoints(SN).map((p, i, a) => {
-  const T = a[Math.min(SN, i + 1)].clone().sub(a[Math.max(0, i - 1)]).normalize(); return { p, T, n: v(-T.z, 0, T.x), ry: Math.atan2(-T.z, T.x) };
-});
+// drawn by compass heading: [metres from the hero, heading east of the sunset line]. Ahead of him it is one long arc.
+const DS = 2, HEAD = [[-420, 162], [-330, 140], [-230, 112], [-120, 96], [-50, 84], [-18, 58], [0, 32], [45, 31], [100, 30], [170, 27], [240, 20], [310, 8], [370, -8]];
+const headAt = a => { let i = 0; while (i < HEAD.length - 2 && a > HEAD[i + 1][0]) i++; const [a0, h0] = HEAD[i], [a1, h1] = HEAD[i + 1]; return lerp(h0, h1, clamp((a - a0) / (a1 - a0))); };
+const shore = (() => {
+  const soft = a => { let q = 0; for (let k = -4; k <= 4; k++) q += headAt(a + k * 5); return rad(q / 9); }, h0 = soft(0);
+  const start = v(-Math.cos(h0) * .27, 0, ZW - .24 - Math.sin(h0) * .27), f = [], b = [];   // his seat is just in from the sea edge
+  const mk = (p, a) => { const h = soft(a), T = v(Math.sin(h), 0, -Math.cos(h)); return { p, T, n: v(-T.z, 0, T.x), ry: Math.atan2(-T.z, T.x) }; };
+  let p = start.clone(); for (let a = 0; a <= 356; a += DS) { f.push(mk(p.clone(), a)); p.addScaledVector(mk(p, a + 1).T, DS); }
+  p = start.clone(); for (let a = -DS; a >= -420; a -= DS) { p.addScaledVector(mk(p, a + 1).T, -DS); b.unshift(mk(p.clone(), a)); }
+  return b.concat(f);
+})(), SN = shore.length - 1;
+const offAt = (x, z) => { let d = 1e9, q; for (const o of shore) { const e = Math.hypot(o.p.x - x, o.p.z - z); if (e < d) { d = e; q = o; } } return (x - q.p.x) * q.n.x + (z - q.p.z) * q.n.z < 0 ? -d : d; };
 let i0 = 0; shore.forEach((q, i) => { if (q.p.distanceTo(v(0, 0, ZW)) < shore[i0].p.distanceTo(v(0, 0, ZW))) i0 = i; });
-const DS = shoreLen / SN;
 function onShore(arc, off, y = 0, out = v()) {           // arc: metres along the bay from the hero, off: metres inland
   const f = clamp(arc / DS + i0, 0, SN - .001), i = f | 0, k = f - i, a = shore[i], b = shore[i + 1];
   out.set(lerp(a.p.x, b.p.x, k) + lerp(a.n.x, b.n.x, k) * off, y, lerp(a.p.z, b.p.z, k) + lerp(a.n.z, b.n.z, k) * off);
@@ -4694,15 +4699,20 @@ function strip(o0, y0, o1, y1, c, a0 = ARC0, a1 = ARC1, step = DS) {
 const SEA = -2.6, A1 = ARC1 - 6;
 { // land
   const sh = new THREE.Shape(); shore.forEach((q, i) => sh[i ? 'lineTo' : 'moveTo'](q.p.x + q.n.x * .5, -(q.p.z + q.n.z * .5)));
-  [[0, -135], [24, -200], [500, -420], [1000, -200], [1000, 500], [-1000, 500], [-1000, -100], [-330, -330], [-262, -322]].forEach(([x, z]) => sh.lineTo(x, -(z + ZW)));
+  { const e = shore[SN].p, b = shore[0].p; [[e.x + 6, e.z - 22], [e.x + 60, e.z - 60], [900, e.z - 260], [1100, 300], [1000, 500], [-1100, 500], [-1100, b.z - 60], [b.x - 60, b.z - 40], [b.x - 8, b.z - 14]].forEach(([x, z]) => sh.lineTo(x, -z)); }
   add(new THREE.ShapeGeometry(sh), TR(0, -.03, 0, 0, 1, 1, 1, -Math.PI / 2), '#7a5c60');
 }
-strip(0, SEA - 1, 0, WALL, '#8b7480'); strip(0, WALL, .95, WALL, '#d3b7a6'); strip(.95, WALL, .95, .1, '#a98f8f');   // sea wall
-strip(.95, .1, 7, .1, '#b1918a'); strip(7, .1, 7, 0, '#8a7274');                                                     // promenade
-strip(7, .01, 13, .01, '#544656'); strip(15, .01, 21, .01, '#544656'); strip(13, .2, 15, .2, '#6d7058'); strip(21, .12, 25, .12, '#a08482');
-for (let a = -150; a < A1; a += 6) for (const o of [10, 18]) { const p = onShore(a, o, .02); box(p.x, .02, p.z, 2.6, .01, .16, '#d9c3b4', p.ry); }
-for (let a = -70; a < 110; a += 1.6) { const p = onShore(a, 7); box(p.x, .0, p.z, .82, .16, .22, (Math.round(a / 1.6) & 1) ? '#2e2734' : '#e0c06a', p.ry); }
-for (let a = -60; a < 90; a += 3) { const p = onShore(a, 4); box(p.x, .101, p.z, .06, .004, 6, '#9a7d7b', p.ry); }
+const PATH = 7.6, MED = 14.6, ROAD = 22.4, FRONT = 25;      // metres inland from the sea edge
+strip(0, SEA - 1, 0, WALL, '#8d8386'); strip(0, WALL, 1.45, WALL, '#d8c6b4'); strip(1.45, WALL - .14, 1.45, WALL, '#b9a596'); strip(1.62, .1, 1.45, WALL - .14, '#8f7f7e'); strip(1.62, .46, 1.62, .1, '#a3908a'); strip(1.45, .46, 1.62, .46, '#c5b1a2');
+strip(1.6, .1, PATH, .1, '#a68c84'); strip(PATH, .1, PATH, 0, '#7a686c');
+strip(PATH, .01, MED - .7, .01, '#4b4450'); strip(MED + .7, .01, ROAD, .01, '#4b4450'); strip(ROAD, .14, FRONT + 1, .14, '#95817f');
+strip(MED - .7, 0, MED - .7, .45, '#d9ccc0'); strip(MED - .7, .45, MED - .45, .45, '#d9ccc0'); strip(MED + .45, .45, MED + .7, .45, '#d9ccc0'); strip(MED + .7, .45, MED + .7, 0, '#d9ccc0');
+strip(MED - .45, .42, MED - .3, .95, '#4d5a3c'); strip(MED - .3, .95, MED + .3, .95, '#5d6a42'); strip(MED + .3, .95, MED + .45, .42, '#4d5a3c');
+for (let a = -120; a < A1; a += 7) for (const o of [PATH + 3.3, MED + 4.4]) { const p = onShore(a, o, .02); box(p.x, .02, p.z, 2.8, .01, .15, '#d8cfc4', p.ry); }
+strip(PATH + .5, .02, PATH + .64, .02, '#d9b25e', -120, A1); strip(ROAD - .64, .02, ROAD - .5, .02, '#d9b25e', -120, A1);
+for (let a = -60; a < 170; a += 1.5) { const p = onShore(a, PATH); box(p.x, .0, p.z, .77, .17, .26, (Math.round(a / 1.5) & 1) ? '#2c2730' : '#e6d9c2', p.ry); }
+for (let a = -40; a < 110; a += 2.4) { const p = onShore(a, 4.6); box(p.x, .101, p.z, .05, .004, 5.8, '#8c746f', p.ry); }
+for (const o of [3.1, 4.6, 6.1]) strip(o, .104, o + .05, .104, '#8c746f', -40, 130);
 
 /* ---------- sea ---------- */
 const waveTex = (() => {
@@ -4737,7 +4747,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200).rotateX(-Math.PI 
     // sun road
     vec3 sn = normalize(vec3(uSun.x, max(uSun.y,.035), uSun.z));
     float az = dot(normalize(R.xz), normalize(sn.xz));
-    float gl = pow(max(dot(R, sn), 0.), 90.) * .75 + smoothstep(.9982,1.,az) * smoothstep(.02,.12,a.z * .7 + e.z * (.3 + nr) + b.z * .4 + .03) * .55;
+    float gl = pow(max(dot(R, sn), 0.), 90.) * .75 + smoothstep(.9982,1.,az) * smoothstep(.05,.16,a.z * .8 + e.z * (.5 + nr) + b.z * .3) * .6;
     col += mix(vec3(1.,.66,.34), vec3(1.,.45,.24), uDusk) * gl;
     float f = 1. - exp(-dist * .0011);
     col = mix(col, skyCol(normalize(vec3(V.x,.012,V.z))), min(f,.9));
@@ -4750,11 +4760,15 @@ sea.position.y = SEA; scene.add(sea);
   target = NEW(); const T = target;
   [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]].forEach(d => {
     const q = new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), v(...d).normalize());
-    add(new THREE.CylinderGeometry(.24, .42, 1.25, 6), new THREE.Matrix4().compose(v(...d).normalize().multiplyScalar(.55), q, v(1, 1, 1)), '#8d7c88');
+    add(new THREE.CircleGeometry(.25, 6).rotateX(-Math.PI / 2), new THREE.Matrix4().compose(v(...d).normalize().multiplyScalar(1.175), q, v(1, 1, 1)), '#a29e9a');
+    add(new THREE.CylinderGeometry(.25, .43, 1.25, 6, 1, true), new THREE.Matrix4().compose(v(...d).normalize().multiplyScalar(.55), q, v(1, 1, 1)), '#96928f');
   });
   target = null;
-  const n = 330, im = new THREE.InstancedMesh(toGeo(T), mats.flat, n);
-  for (let i = 0; i < n; i++) { const a = lerp(-70, A1, i / n) + rnd(-.6, .6), row = i % 3, p = onShore(a, -1.1 - row * 1.5, SEA + 1.35 - row * .62); const k = rnd(.85, 1.15); im.setMatrixAt(i, TR(p.x, p.y, p.z, rnd(TAU), k, k, k, rnd(-.7, .7), rnd(-.7, .7))); }
+  const list = [];
+  for (let a = -62; a < 190; a += a < 70 ? 1.02 : 1.5) for (let row = 0; row < (a > 100 ? 4 : 5); row++) if (row > 1 || Math.abs(a - .5) > 3) list.push([a + rnd(-.45, .45) + (row & 1) * .5, -.75 - row * 1.28 + rnd(-.3, .3), .32 - row * .66 + rnd(-.22, .22)]);
+  const im = new THREE.InstancedMesh(toGeo(T), mats.flat, list.length);
+  list.forEach(([a, o, y], i) => { const p = onShore(a, o, y), k = rnd(.92, 1.22); im.setMatrixAt(i, TR(p.x, p.y, p.z, rnd(TAU), k, k, k, rnd(-.8, .8), rnd(-.8, .8))); });
+  for (const [a0, a1] of [[ARC0, -60], [188, ARC1]]) { strip(-6.8, SEA - .2, -3.6, -1.1, '#6d676d', a0, a1); strip(-3.6, -1.1, 0, .35, '#7d767b', a0, a1); }
   im.frustumCulled = false; scene.add(im);
 }
 
@@ -4816,9 +4830,11 @@ const DX = 17.6, DZ = -51;
 })();
 
 /* ---------- street ---------- */
-const STREET_END = ZW + 27, HW = 12;
-box(0, 0, (STREET_END + 40) / 2 - 3, 16, .015, 40 - STREET_END + 6, '#544656');
-for (const s of [-1, 1]) box(s * 10.2, 0, (STREET_END + 40) / 2, 4.2, .16, 40 - STREET_END, '#9c807e');
+const HW = 12, endFor = (x, off) => { let z = 0; while (offAt(x, z) > off) z -= .5; return z; };
+const ENDS = { '-1': Math.max(endFor(-HW - 1, FRONT), endFor(-HW - 13, FRONT)), '1': Math.max(endFor(HW + 1, FRONT), endFor(HW + 13, FRONT)) };
+const STREET_END = endFor(0, ROAD);
+box(0, 0, (STREET_END - 6 + 40) / 2, 16, .015, 46 - STREET_END, '#4b4450');
+for (const s of [-1, 1]) { const e = endFor(s * 10.2, ROAD + .6); box(s * 10.2, 0, (e + 40) / 2, 4.2, .16, 40 - e, '#9c807e'); }
 for (let z = 20; z > STREET_END; z -= 6) for (const x of [-4, 0, 4]) box(x, .02, z, x ? .13 : .3, .012, x ? 2.6 : 6, '#d9c3b4');
 const TINTS = ['#d9a07c', '#c98f86', '#e2bf94', '#b79a9c', '#d0a9a0', '#c7b08c', '#a9b0a0'];
 function oldBuilding(side, z, len, h, kind) {
@@ -4842,8 +4858,8 @@ function oldBuilding(side, z, len, h, kind) {
 }
 for (const side of [-1, 1]) {
   let z = side > 0 ? -62 : 12, i = 0;
-  while (z - 11 > STREET_END) {
-    let len = rnd(14, 19); if (z - len < STREET_END + 12) len = z - STREET_END;
+  while (z - 9 > ENDS[side]) {
+    let len = rnd(14, 19); if (z - len < ENDS[side] + 11) len = z - ENDS[side];
     const c = z - len / 2; let h = rnd(15, 21);
     for (const q of swings) if (q.side === side && Math.abs(q.pos.z - c) <= len / 2 + 1) h = Math.max(h, q.pos.y - .2);
     oldBuilding(side, c, len - .8, h, ['colonial', 'deco', 'colonial', 'gothic'][(i++ + (side > 0)) % 4]); z -= len;
@@ -4851,7 +4867,7 @@ for (const side of [-1, 1]) {
 }
 for (const q of swings) {            // iron arms that hold the cloth
   const x1 = q.side * (HW + 3), y = q.pos.y, z = q.pos.z, w = Math.abs(x1 - q.pos.x) + .5;
-  box((x1 + q.pos.x) / 2 - q.side * .25, y - .1, z, w, .2, .2, '#33283a'); cyl(x1, y - 7, z, .2, .14, 9.5, '#33283a', 6);
+  box((x1 + q.pos.x) / 2 - q.side * .25, y - .1, z, w, .2, .2, '#33283a'); { const low = offAt(x1, z) < FRONT + 6 || z - 2 < ENDS[q.side] ? 0 : y - 7; cyl(x1, low, z, low ? .2 : .34, .14, y + 2.5 - low, '#33283a', 6); }
   const dx = x1 - q.pos.x - 1, L = Math.hypot(dx, 2.3); add(BOX, TR(x1 - q.side * dx / 2, y + 1.15, z, 0, L, .08, .08, 0, q.side * Math.atan2(2.3, dx)), '#33283a');
   add(SPH, TR(q.pos.x - q.side * .3, y, z, 0, .24, .24, .24), '#d59a43');
 }
@@ -4860,21 +4876,30 @@ function tree(x, z, k = 1) {
   cyl(x, 0, z, .28 * k, .16 * k, 3.6 * k, '#4a3540', 6);
   for (let i = 0; i < 6; i++) { const a = i * 1.1 + rnd(1); add(SPH, TR(x + Math.cos(a) * 1.3 * k, (4.2 + rnd(1.6)) * k, z + Math.sin(a) * 1.5 * k, rnd(3), rnd(1.2, 1.7) * k, rnd(.8, 1.2) * k, rnd(1.2, 1.7) * k), pick(['#54603f', '#48563f', '#66693f'])); }
 }
-for (let z = 2, i = 0; z > STREET_END + 4; z -= 13, i++) { lampPost(-8.6, z, 0, 7, Math.PI / 2); if (Math.abs(z - 6 - DZ) > 11) lampPost(8.6, z - 6, 0, 7, -Math.PI / 2); if (i % 2) tree(-9.8, z - 5, rnd(.75, .95)); else if (z < -66) tree(9.8, z - 1, rnd(.75, .95)); }
+const kerb = (x, z) => offAt(x, z) > ROAD + 2;
+for (let z = 2, i = 0; z > STREET_END; z -= 13, i++) {
+  if (kerb(-8.6, z)) lampPost(-8.6, z, 0, 7, Math.PI / 2); if (Math.abs(z - 6 - DZ) > 11 && kerb(8.6, z - 6)) lampPost(8.6, z - 6, 0, 7, -Math.PI / 2);
+  if (i % 2) { if (kerb(-9.8, z - 5)) tree(-9.8, z - 5, rnd(.75, .95)); } else if (z < -66 && kerb(9.8, z - 1)) tree(9.8, z - 1, rnd(.75, .95));
+}
 
 /* ---------- Marine Drive ---------- */
-const decoTint = ['#efd0a8', '#e8bfa2', '#dcc3ae', '#f0d8b4', '#d9b0a0'];
-for (let a = -290; a < ARC1 - 8;) {
-  const w = rnd(17, 25), p = onShore(a + w / 2, 33);
-  if (Math.abs(p.x) > HW + w / 2 + 3 || p.z < ZW - 5) {
-    const h = 3.8 * Math.round(rnd(4.6, 6.4)), c = pick(decoTint), keep = origin; origin = TR(p.x, 0, p.z, p.ry);
-    facade('deco', 0, .1, 0, w - 1.6, h, 14, c); box(0, h, 0, w - 1, .8, 15, TRIM); box(0, h + .8, -2, 5, 2.2, 6, c);
-    for (let f = 1; f < h / 3.8; f++) box(0, f * 3.8 - .15, -7.3, w * .72, .22, 1.3, TRIM);
-    for (const k of [-1, 1]) { cyl(k * (w / 2 - 2.6), 0, -6.2, 2.4, 2.4, h + 1.5, c, 12); }
-    origin = keep;
-  }
-  a += w;
+const decoTint = ['#f4e4c2', '#d9b99a', '#e4dcd4', '#c9d0c0', '#efc9ac', '#f6ecdc', '#cdb8bc'];
+function round(x, z, rr, h, c) {                        // curved corner bay with a balcony on every floor
+  const g = new THREE.CylinderGeometry(rr, rr, h, 14, 1, true), uv = g.attributes.uv, fl = Math.round(h / 3.8) / 4;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.5, uv.getY(i) * fl); add(g, TR(x, h / 2, z), c, 'deco');
+  for (let f = 0; f <= h / 3.8 + .1; f++) { const top = f > h / 3.8 - .1; add(new THREE.CylinderGeometry(rr + .75, rr + .75, top ? .5 : 1.15, 14), TR(x, f * 3.8 + (top ? .25 : f ? .3 : .5), z), top ? '#fbf0de' : c); }
 }
+function decoBlock(a, w, depth) {
+  const p = onShore(a, FRONT + depth / 2 + rnd(0, 2.5)), h = 3.8 * pick([5, 5, 6, 6]), c = pick(decoTint), keep = origin; origin = TR(p.x, 0, p.z, p.ry); const zf = depth / 2;
+  // local -Z is the sea side
+  w -= 4.2; facade('deco', 0, 0, 0, w - 1.4, h, depth, c); box(0, h, 0, w - 1.2, .9, depth + .4, c); for (const k of [-1, 1]) box(k * w * .27, 0, -zf - .1, .9, h + .6, .5, '#f6ead6');
+  for (const k of [-1, 1]) round(k * (w / 2 - 3), -zf + 1.7, 2.7, h, c);
+  for (let f = 1; f < h / 3.8 - .1; f++) { box(0, f * 3.8 - .18, -zf - .75, w * .4, .2, 1.7, c); box(0, f * 3.8, -zf - 1.5, w * .4, .8, .14, c); }
+  box(0, h + .9, -zf + 3, 5.2, 2.6, 5, c); box(0, h + .9, -zf + .6, 1, 4.4, .8, '#f6ead6'); for (const k of [-.9, .9]) box(k, h + .9, -zf + .7, .5, 3.2, .7, '#f6ead6');   // stepped parapet fin
+  box(rnd(-w / 3, w / 3), h + .9, 3, 2.6, 2.2, 2.6, '#8a7a7c'); box(0, 0, -zf - 2.6, w - 1, 1.1, .25, '#cdbba8');
+  origin = keep;
+}
+for (let a = -330; a < ARC1 - 6;) { const w = rnd(17, 23), m = a + w / 2, p = onShore(m, FRONT + 7); if (Math.abs(p.x) > HW + 14 + w * .72 || p.z < ENDS[1] - w * .8) decoBlock(m, w, 14); a += w; }
 function palm(x, z, h, y = .15) {
   const lean = rnd(-.9, .9), n = 5; let px = x, pz = z, py = y;
   for (let i = 0; i < n; i++) { const nx = x + lean * ((i + 1) / n) ** 2, ny = y + h * (i + 1) / n; const g = new THREE.CylinderGeometry(.13 - i * .012, .15 - i * .012, h / n * 1.04, 6); add(g, TR((px + nx) / 2, (py + ny) / 2, pz, 0, 1, 1, 1, 0, -(nx - px) / (h / n)), '#5a4048'); px = nx; py = ny; }
@@ -4890,26 +4915,41 @@ function palm(x, z, h, y = .15) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); add(g, TR(0, 0, 0), '#4c5a40');
 }
-for (let a = -120; a < A1; a += 12.5) { const p = onShore(a + rnd(2), 14); palm(p.x, p.z, rnd(5.5, 8)); }
+for (let a = -130; a < A1; a += 23) { if (Math.abs(a) < 20) continue; const p = onShore(a + rnd(2), 6.9); palm(p.x, p.z, rnd(6, 8)); }                  // palms on the footpath
+for (let a = -121; a < A1; a += 13) { if (Math.abs(a) < 24) continue; const p = onShore(a, ROAD + 1.4), k = origin; origin = TR(p.x, 0, p.z); tree(0, 0, rnd(.95, 1.2)); origin = k; }   // round trees by the houses
+for (let a = -64; a < 190; a += 11.5) {                                                                                                               // saplings in green guards
+  if (Math.abs(a) < 12) continue; const p = onShore(a, 5.6), keep = origin; origin = TR(p.x, .1, p.z, p.ry); box(0, 0, 0, 1.5, .12, 1.5, '#d9cdbd'); box(0, .12, 0, 1.25, .02, 1.25, '#4b3c38'); cyl(0, .12, 0, .27, .3, 1.25, '#2f6b52', 8);
+  for (let i = 0; i < 4; i++) add(SPH, TR(rnd(-.2, .2), 1.6 + i * .24, rnd(-.2, .2), rnd(3), .34, .26, .34), '#66743f'); origin = keep;
+}
 const lamps = [];
-for (let a = ARC0 + 6; a < ARC1; a += 7.5) { if (Math.abs(a) < 9) continue; const p = onShore(a, 7.6); lampPost(p.x, p.z, .1, 7.6, p.ry + Math.PI); lamps.push({ a, p: onShore(a, 6.2, 7.45) }); }
+function tallLamp(a) {                                  // two-armed lamps on the median
+  const p = onShore(a, MED); if (Math.abs(p.x) < 9 && p.z > ZW) return;      // keep his way clear
+  const keep = origin; origin = TR(p.x, .4, p.z, p.ry); cyl(0, 0, 0, .15, .08, 9.6, '#4a4248', 6);
+  for (const k of [-1, 1]) { add(BOX, TR(0, 9.75, k * .95, 0, .09, .09, 2, -k * .16), '#4a4248'); box(0, 9.78, k * 2, .28, .14, .7, '#f0dcb8'); } origin = keep;
+  for (const k of [-2, 2]) lamps.push({ a, p: onShore(a, MED + k, 10.1) });
+}
+for (let a = -400; a < ARC1; a += 13) tallLamp(a);
 function person(arc, off, sit, c) {
-  const p = onShore(arc, off), y = sit ? WALL : .1, keep = origin; origin = TR(p.x, y, p.z, p.ry); const h = sit ? .62 : .75;
+  const p = onShore(arc, sit ? .55 : off), y = sit ? WALL : .1, keep = origin; origin = TR(p.x, y, p.z, p.ry); const h = sit ? .62 : .75;
   if (!sit) { cyl(-.09, 0, 0, .07, .09, .8, '#3a2c3c', 5); cyl(.09, 0, .1, .07, .09, .8, '#3a2c3c', 5); }
   add(SPH, TR(0, sit ? .36 : 1.12, 0, 0, .22, h * .56, .15), c); add(SPH, TR(0, (sit ? .36 : 1.12) + h * .56 + .12, 0, 0, .12, .14, .12), '#2c2130'); origin = keep;
 }
-[[13, .4, 1], [13.7, .4, 1], [21, .4, 1], [30, .4, 1], [30.8, .4, 1], [31.5, .4, 1], [44, .4, 1], [-12, .4, 1], [-12.8, .4, 1], [-24, .4, 1], [18, 3.5], [27, 4.4], [27.7, 4.5], [40, 3], [55, 4], [-17, 4], [-30, 3]].forEach(q => person(...q, pick(['#a5544c', '#50667a', '#c79a5c', '#7a5878', '#d8c0b0'])));
+const COLS = ['#a5544c', '#50667a', '#c79a5c', '#7a5878', '#d8c0b0', '#e8e0d8'];
+for (let a = 11; a < 200;) { const n = pick([1, 2, 2, 3]); for (let i = 0; i < n; i++) person(a + i * .75, 0, 1, pick(COLS)); a += n + rnd(3, 11); }
+for (let a = -14; a > -90;) { const n = pick([1, 2, 2]); for (let i = 0; i < n; i++) person(a - i * .75, 0, 1, pick(COLS)); a -= n + rnd(4, 12); }
+[[19, 3.4], [19.7, 3.6], [31, 4.4], [39, 2.8], [39.8, 2.9], [52, 4], [66, 3.2], [67, 3.3], [84, 4.5], [-19, 4], [-20, 4.1], [-34, 5]].forEach(q => person(q[0], q[1], 0, pick(COLS)));
 
 /* ---------- distant city: Malabar Hill on the right, Nariman Point on the left ---------- */
-const hill = (x, z, r, h) => add(new THREE.IcosahedronGeometry(1, 2), TR(x, -2, z + ZW, rnd(3), r, h, r * .7), '#5b5250');
-hill(42, -196, 36, 12); hill(88, -214, 62, 22); hill(170, -230, 90, 32); hill(260, -180, 90, 24);
-function towers(n, fx, fz, h0, h1) { for (let i = 0; i < n; i++) { const w = rnd(9, 17); facade('tower', fx(), 0, fz() + ZW, w, rnd(h0, h1), rnd(9, 16), pick(['#b79ab0', '#c9a6a0', '#a890b0', '#d0aca0'])); } }
-towers(13, () => rnd(48, 190), () => rnd(-240, -196), 30, 62);
-towers(12, () => rnd(-335, -265), () => rnd(-280, -120), 40, 105);
-towers(12, () => rnd(95, 200), () => rnd(-170, -20), 24, 50);
-towers(14, () => rnd(-240, -60), () => rnd(70, 160), 18, 40);
-towers(14, () => rnd(60, 260), () => rnd(50, 190), 18, 44);
-towers(8, () => rnd(-70, -40), () => rnd(60, 150), 14, 24);
+const TIP = shore[SN].p, SOUTH = shore[0].p;
+const hill = (x, z, r, h, d = .6) => add(new THREE.IcosahedronGeometry(1, 3), TR(x, -3, z, .3, r, h, r * d), '#4f5148');
+hill(TIP.x + 46, TIP.z - 62, 58, 15); hill(TIP.x + 115, TIP.z - 78, 95, 25); hill(TIP.x + 240, TIP.z - 60, 130, 31); hill(TIP.x + 400, TIP.z + 10, 150, 24);
+const tower = (x, z, w, h) => facade('tower', x, 0, z, w, h, w * rnd(.8, 1.1), pick(['#b9a6ae', '#c6b0a8', '#a89cb0', '#cbb6ae']));
+for (let i = 0; i < 46; i++) { const k = i / 45, x = TIP.x + 34 + k * 330 + rnd(-6, 6), big = rnd() < .28; tower(x, TIP.z - 72 - rnd(60) + k * 60, rnd(6, 11), big ? rnd(58, 88) : rnd(26, 50)); }
+for (const k of [0, 17]) { const x = TIP.x + 92 + k, z = TIP.z - 92; tower(x, z, 8, 84); cone(x, 84, z, 5, 15, '#6f8f86', 8); }                     // the twin towers with green spires
+for (let i = 0; i < 16; i++) tower(TIP.x + rnd(90, 260), TIP.z + rnd(40, 200), rnd(12, 20), rnd(28, 52));
+// Nariman Point, on the left arm
+for (const [dx, dz, w, h] of [[-30, 14, 26, 62], [-34, 60, 20, 78], [-46, 96, 24, 50], [-70, 30, 22, 70], [-40, 130, 26, 44], [-80, 90, 18, 60], [-60, 165, 24, 40]]) tower(SOUTH.x + dx, SOUTH.z + dz, w, h);
+for (let i = 0; i < 14; i++) tower(rnd(-260, -40), rnd(ZW + 95, ZW + 190), rnd(12, 18), rnd(16, 26));
 for (const k in batches) { const m = new THREE.Mesh(toGeo(batches[k]), mats[k]); m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); }
 
 /* ---------- traffic: kaali-peeli taxis and red double-deckers ---------- */
@@ -4936,7 +4976,7 @@ const busGeo = toGeo(target); target = null;
 const cars = [];
 const lanes = [[-5.9, -1, 4.2], [-2.1, -1, 6.5], [2.1, 1, 6], [5.9, 1, 4]];
 lanes.forEach(([x, dir, sp], l) => { for (let z = 6 - l * 4; z > STREET_END; z -= rnd(12, 21)) cars.push({ st: 1, x: x + rnd(-.25, .25), z, dir, sp, bus: (l === 0 && z < -40 && z > -62) || (l === 3 && z < -88 && z > -108) }); });
-for (let i = 0; i < 34; i++) { const inb = i % 2; cars.push({ a: lerp(-200, 180, i / 34) + rnd(8), off: inb ? pick([8.6, 11.4]) : pick([16.6, 19.4]), dir: inb ? 1 : -1, sp: rnd(6, 9), bus: i === 23 }); }
+for (let i = 0; i < 20; i++) { const inb = i % 2; cars.push({ a: lerp(-150, A1 - 10, i / 20) + rnd(8), off: inb ? pick([PATH + 1.8, PATH + 5]) : pick([MED + 2.4, MED + 6.4]), dir: inb ? 1 : -1, sp: rnd(6, 9), bus: i === 13 }); }
 const nBus = cars.filter(c => c.bus).length, taxis = new THREE.InstancedMesh(taxiGeo, mats.flat, cars.length - nBus), buses = new THREE.InstancedMesh(busGeo, mats.flat, nBus);
 taxis.frustumCulled = buses.frustumCulled = false; scene.add(taxis, buses);
 
@@ -4959,9 +4999,9 @@ function glow(list) {
   g.setAttribute('position', F(list.flatMap(q => [q.p.x, q.p.y, q.p.z]), 3)); g.setAttribute('aCol', F(list.flatMap(q => q.c), 3)); g.setAttribute('aS', F(list.flatMap(q => [q.s, q.on]), 2));
   const m = new THREE.Points(g, glowMat); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return g;
 }
-const lampOn = a => .28 + .62 * clamp(Math.abs(a) / 230);          // the necklace lights up outward from him
-const fixed = lamps.map(q => ({ p: q.p, c: [1, .72, .36], s: 2.3, on: lampOn(q.a) + rnd(.03) }));
-for (let z = 2; z > STREET_END + 4; z -= 13) fixed.push({ p: v(-7.2, 6.8, z), c: [1, .66, .3], s: 1.2, on: rnd(.02, .24) }, ...(Math.abs(z - 6 - DZ) > 11 ? [{ p: v(7.2, 6.8, z - 6), c: [1, .66, .3], s: 1.2, on: rnd(.02, .24) }] : []));
+const lampOn = a => .28 + .62 * clamp(Math.abs(a) / 356);          // the necklace lights up outward from him
+const fixed = lamps.map(q => ({ p: q.p, c: [1, .66, .28], s: 2.0, on: lampOn(q.a) + rnd(.03) }));
+for (let z = 2; z > STREET_END; z -= 13) fixed.push(...(kerb(-8.6, z) ? [{ p: v(-7.2, 6.8, z), c: [1, .66, .3], s: 1.2, on: rnd(.02, .24) }] : []), ...(Math.abs(z - 6 - DZ) > 11 && kerb(8.6, z - 6) ? [{ p: v(7.2, 6.8, z - 6), c: [1, .66, .3], s: 1.2, on: rnd(.02, .24) }] : []));
 glow(fixed);
 const carGlow = glow(cars.flatMap(c => [{ p: v(), c: [1, .85, .6], s: c.bus ? 1 : .8, on: .08 }, { p: v(), c: [1, .12, .06], s: .7, on: .08 }]));
 { // long wobbling reflections on the water
@@ -4978,6 +5018,21 @@ const carGlow = glow(cars.flatMap(c => [{ p: v(), c: [1, .85, .6], s: c.bus ? 1 
     void main(){ float y = vQ.y; float w = sin(y * 60. / (1. + y) + uTime * 2.1 + vI * 2.) * .5 + .5; float x = vQ.x + sin(y * 34. - uTime * 1.7 + vI) * .28;
       float a = pow(max(0., 1. - abs(x)), 1.6) * pow(1. - y, 1.7) * smoothstep(0.,.03,y) * mix(1., w, .65); gl_FragColor = vec4(vec3(1.,.56,.24) * a * vK * 1.15, 1.); }`
   })); m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
+}
+{
+  const P = [], Q = [], I = [], a0 = -130, n = Math.floor((A1 - a0) / 2);
+  const band = (o0, o1, y, kind) => { const st = P.length / 3; for (let i = 0; i <= n; i++) for (const o of [o0, o1]) { const p = onShore(a0 + i * 2, o, y); P.push(p.x, p.y, p.z); Q.push(a0 + i * 2, kind ? (o === o0 ? 0 : 1) : (o - MED) / 16, kind); } for (let i = 0; i < n; i++) { const k = st + i * 2; I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } };
+  band(1.7, PATH, .125, 0); band(PATH, MED - .7, .04, 0); band(MED + .7, FRONT, .16, 0); band(0, 1.45, WALL + .02, 0); band(-11, -5.6, SEA + .1, 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec3 aQ; varying vec3 vQ; varying float vD; void main(){ vQ = aQ; vec4 mv = modelViewMatrix * vec4(position,1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */`varying vec3 vQ; varying float vD; uniform float uLights, uTime, uDusk;
+    void main(){ vec3 c;
+      if (vQ.z < .5) { float cell = floor((vQ.x + 400.) / 13. + .5) * 13. - 400.; float on = clamp((uLights - .28 - .62 * abs(cell) / 356.) * 8., 0., 1.);
+        float dx = (vQ.x - cell) / 7.5; float pool = exp(-dx * dx * 1.3 - vQ.y * vQ.y * 1.7); c = vec3(1.,.55,.20) * (pool * .30 + .07) * on; }
+      else { float w = sin(vQ.x * .9 + uTime * .8 + sin(vQ.x * .37) * 3.) * .5 + sin(vQ.x * 2.3 - uTime * .6) * .3; float e = vQ.y + w * .22 - .12 * sin(uTime * .7 + vQ.x * .05);
+        c = mix(vec3(.62,.46,.46), vec3(.22,.26,.40), uDusk) * smoothstep(.42,.8,e) * (.45 + .3 * w); }
+      gl_FragColor = vec4(c * exp(-vD * .003), 1.); }` })); m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
 }
 const carV = v(), carM = new THREE.Matrix4(), carQ = new THREE.Quaternion(), UP = v(0, 1, 0), carS = v();
 function updateCars(dt) {
@@ -5115,6 +5170,7 @@ const J = {}; for (const k of ['P', 'mid', 'sh', 'neck', 'head', 'sL', 'sR', 'eL
 let curl = .25, headPitch = 0, headYaw = 0, prevP = v(), prevV = v(), skLag = v(), tipPos = v(), tipFrom = v(), wasAttached = false, throwing = false, heroSeg = segs[0], swingK = 0, vNow = v();
 const o1 = {}, o2 = {}, acc = v(), vel = v(), ZERO = v();
 const segAt = t => { for (const q of segs) if (t < q.t1) return q; return segs[segs.length - 1]; };
+const SEAT_TURN = rad(20);                              // the wall runs at an angle to the street
 const goals = { up: v(), hL: v(), hR: v(), fL: v(), fR: v() };
 const W = (out, r, u, f) => out.set(0, 0, 0).addScaledVector(J.R, r * S).addScaledVector(J.U, u * S).addScaledVector(J.F, f * S);
 const X = (out, r, u, f) => out.set(r * S, u * S, -f * S);          // world-aligned: right, up, toward the sea
@@ -5169,6 +5225,7 @@ function stepHero(t, T, dt, first) {
     hp = .22 * (1 - q);
   }
   if (g.type === 'land') { G.fL.set(-.15, WALL + .088 * S, ZW + .42).sub(J.P); G.fR.set(.16, WALL + .088 * S, ZW + .62).sub(J.P); }
+  { const e = ss(TL + .55, TL + 1.7, t) * SEAT_TURN; if (e) { for (const q in G) if (g.type !== 'land' || q[0] !== 'f') G[q].applyAxisAngle(UP, e); yaw -= e; if (g.end) hy = -.62 + hy * .6; } }
   if (first) { sp.up.set(G.up); for (const q of ['hL', 'hR', 'fL', 'fR']) sp[q].set(G[q]); curl = cg; J.yaw = 0; J.gL = J.gR = J.pl = 0; }
   sp.up.step(G.up, dt, acc); J.U.copy(sp.up.x).normalize();
   curl += (cg - curl) * (1 - Math.exp(-dt * 7)); J.yaw += (yaw - J.yaw) * (1 - Math.exp(-dt * 6)); headPitch += (hp - headPitch) * (1 - Math.exp(-dt * 5)); headYaw += (hy - headYaw) * (1 - Math.exp(-dt * 3));
@@ -5246,6 +5303,7 @@ function drawHero(T) {
  *  CAMERA. Rides a pre-smoothed copy of the path; wider when fast.
  * ================================================================== */
 let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, aspect = 1;
+const END = { az: 28, side: 1.75, d0: 13, d1: 8.6, h0: 8.5, h1: 4.7, p0: 15, p1: 9.5 };   // final view, along the curve
 const camP = v(), camL = v(), cp = {}, look = v(), qy = new THREE.Quaternion(), qx = new THREE.Quaternion(), pivot = v();
 function frameCamera(t, T, endT) {
   at(t, cp); const tall = aspect < 1, far = tall ? 1 : .86;
@@ -5257,7 +5315,9 @@ function frameCamera(t, T, endT) {
   _c.set(cp.cx * .75, cp.cy + 1.9, -cp.cs + 8.0 * far + cp.csp * .1); const clear = SEAT0 + 2.0; _c.y = Math.max(_c.y, lerp(-9, clear, ss(-9, 1, _c.z)));
   _d.set(cp.cx * .9, cp.cy + 1.5, -cp.cs - 16);
   // sea wall: behind him, the bay sweeping round to the right
-  const settle = ss(TL - .5, TL + 9, t + endT); _e.set(lerp(-1.6, -.75, settle) + br * .12, WALL + lerp(8, 3.3, settle), ZW + lerp(10.5, 6.5, settle) * far + .4); _f.set(tall ? 6 : 7, WALL + lerp(-3.5, -3.1, settle), ZW - 40);
+  const settle = ss(TL - .5, TL + 9, t + endT), va = rad(END.az), sx = Math.sin(va), sz = -Math.cos(va), D = lerp(END.d0, END.d1, settle), side = END.side + br * .15, hz = ZW - .24;
+  _e.set(-sx * D - sz * side, WALL + lerp(END.h0, END.h1, settle), hz - sz * D + sx * side);
+  _f.set(_e.x + sx * 40, _e.y - 40 * Math.tan(rad(lerp(END.p0, END.p1, settle))), _e.z + sz * 40);
   camP.copy(_a).multiplyScalar(wI).addScaledVector(_c, wF).lerp(_e, wE); camL.copy(_b).multiplyScalar(wI).addScaledVector(_d, wF).lerp(_f, wE);
   camera.position.copy(camP); camera.up.set(0, 1, 0); camera.lookAt(camL);
   camera.rotateZ(clamp(-(cp.cx - o1.x) * .05, -.07, .07) * wF * (1 - wE));
@@ -5266,7 +5326,7 @@ function frameCamera(t, T, endT) {
     pivot.set(J.P.x, J.P.y + .5, J.P.z); qy.setFromAxisAngle(UP, yaw); _g.set(1, 0, 0).applyQuaternion(camera.quaternion).applyQuaternion(qy); _g.y = 0; _g.normalize(); qx.setFromAxisAngle(_g, pitch);
     camera.position.sub(pivot).applyQuaternion(qy).applyQuaternion(qx).add(pivot); camera.quaternion.premultiply(qy).premultiply(qx);
   }
-  const base = tall ? 57 : 40, fov = base + 14 * ss(5, 17, cp.csp) * (1 - wE * .7) + 3 * wE; if (Math.abs(fov - camera.fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const base = tall ? 57 : 40, fov = base + 14 * ss(5, 17, cp.csp) * (1 - wE * .7) + (tall ? 11 : 6) * wE; if (Math.abs(fov - camera.fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
 /* ================================================================== *
@@ -5296,9 +5356,9 @@ function advance(dt) {
   const lim = mode === 'start' ? .7 : 1e3; yawT = clamp(yawT, -lim, lim); pitchT = clamp(pitchT, mode === 'start' ? -.3 : -.55, .16);
   const e = 1 - Math.exp(-dt * (mode === 'swing' ? 2.5 : 9)); yaw += (yawT - yaw) * e; pitch += (pitchT - pitch) * e;
   // evening falls
-  const p = clamp(t / TL), q = ss(0, 16, endT + Math.max(0, t - TL));
-  U.uDusk.value = .40 * p + .60 * q; U.uLights.value = .10 + .14 * p + .76 * q; U.uTime.value = T;
-  const el = rad(lerp(lerp(8.2, 4.6, p), 1.7, q)), az = rad(-4.2); U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  const p = clamp(t / TL), q = clamp((endT + Math.max(0, t - TL)) / 24), qs = q * q * (3 - 2 * q);
+  U.uDusk.value = .42 * p + .54 * qs; U.uLights.value = .10 + .14 * p + .76 * q; U.uTime.value = T;
+  const el = rad(lerp(lerp(8.2, 5.2, p), -1.6, q)), az = rad(lerp(-4.2, 15.5, ss(TL - 3.2, TL + 1.6, t))); U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
   sunLight.position.copy(U.uSun.value).multiplyScalar(100).add(_a.set(-14, 16, 0)); sunLight.intensity = lerp(3.1, 1.5, U.uDusk.value); hemi.intensity = lerp(1.7, .95, U.uDusk.value); hemi.color.setHSL(lerp(.79, .72, U.uDusk.value), .34, .68);
   updateCars(dt); frameCamera(Math.max(0, t - accu), T, endT); drawHero(T); updateBirds(T, camera.position.z); sky.position.copy(camera.position); sea.position.x = camera.position.x; sea.position.z = camera.position.z;
 }
