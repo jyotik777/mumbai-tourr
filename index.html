@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kaalman</title>
-<meta name="description" content="Run the rooftops of a 3D Mumbai from sunset into the monsoon. Tap to jump. Miss, and he turns time back.">
+<meta name="description" content="Leap across an open 3D Mumbai, from sunset into the monsoon. Tap any building and he goes there.">
 <meta name="theme-color" content="#0b0d14">
 <meta property="og:title" content="KAALMAN"><meta property="og:description" content="Mumbai never stops. He can stop it."><meta property="og:image" content="/assets/share.jpg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-s="load">
-<canvas id="c" role="img" aria-label="A masked runner in a charcoal and blue suit on the rooftops of a 3D Mumbai"></canvas>
+<canvas id="c" role="img" aria-label="A masked hero in a black and yellow suit above an open 3D Mumbai"></canvas>
 <div id="shade"></div><div id="tint"></div>
 <header id="title"><h1>Kaalman</h1><p>Mumbai never stops. He can stop it.</p><div><button id="start" type="button">Start</button><a href="old/index.html">The first 3D ride</a></div></header>
 <p id="say" role="status"></p>
-<div id="hud"><b id="m">0 m</b><span id="o">0 lamps</span></div>
+<p id="cap" aria-live="polite"></p>
+<div id="hud"><b id="m">0 of 6</b><span>places awake</span></div>
+<button id="next" type="button" hidden><svg id="na" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg><span><b id="nn"></b><i id="nd"></i></span></button>
 <div id="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="skip" type="button">Skip</button><button id="again" type="button">Opening jump</button></div>
-<button id="stop" type="button" aria-label="Hold to slow time"><span>Hold to slow time</span></button>
+<button id="stop" type="button" aria-label="Hold to stop time"><span>Hold to stop time</span></button>
 <div id="load"><span>0%</span></div>
 <p id="fail">This needs WebGL 2. Try a newer browser, or <a href="old/index.html">take the first 3D ride</a>.</p>
 <script src="assets/run/three.min.js"></script>
