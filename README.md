@@ -1,5 +1,5 @@
 # Kaalman
-Leap across an open 3D city inspired by Mumbai. Tap any building or road and he goes there. Meet the traffic police, then help catch a thief. Six places to wake up. Hold to stop time.
+Run, jump and leap across an open 3D city inspired by Mumbai. Left thumb runs, the Jump button jumps, and tapping a building leaps to it. Meet the traffic police, chase a thief, then wake six places. Keyboard: WASD or arrows, Space, Enter.
 Plain HTML, CSS and JS, no build step.
 
 - `city.js`: sky, towers, sea, bridge, traffic, rooftops and rain, all made in code

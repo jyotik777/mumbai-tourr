@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kaalman</title>
-<meta name="description" content="Leap across an open 3D Mumbai, from sunset into the monsoon. Tap any building and he goes there.">
+<meta name="description" content="Leap across an open 3D Mumbai, from sunset into the monsoon. Run, jump and chase a thief through its streets.">
 <meta name="theme-color" content="#0b0d14">
 <meta property="og:title" content="KAALMAN"><meta property="og:description" content="Mumbai never stops. He can stop it."><meta property="og:image" content="/assets/share.jpg">
 <link rel="stylesheet" href="style.css">
@@ -19,7 +19,9 @@
 <div id="hud"><b id="m">0 of 6</b><span>places awake</span></div>
 <button id="next" type="button" hidden><svg id="na" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg><span><b id="nn"></b><i id="nd"></i></span></button>
 <div id="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="skip" type="button">Skip</button><button id="again" type="button">Opening jump</button></div>
-<button id="stop" type="button" aria-label="Hold to stop time"><span>Hold to stop time</span></button>
+<button id="stop" type="button" aria-label="Hold to slow time"><span>Slow time</span></button>
+<div id="pad" aria-hidden="true"><i id="knob"></i><span>Run</span></div>
+<button id="jump" type="button"><span id="jl">Jump</span></button>
 <div id="load"><span>0%</span></div>
 <p id="fail">This needs WebGL 2. Try a newer browser, or <a href="old/index.html">take the first 3D ride</a>.</p>
 <script src="assets/run/three.min.js"></script>
